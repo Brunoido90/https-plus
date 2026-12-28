@@ -1,0 +1,14 @@
+/target/
+/certs/
+*.key
+*.srl
+*.csr
+*.pem
+*.p12
+*.pfx
+.env
+/.idea/
+/.vscode/
+/smoke-results/
+/.smoke.*/
+/.pki-test.*/

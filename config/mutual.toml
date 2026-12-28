@@ -1,0 +1,10 @@
+bind = "127.0.0.1:8444"
+authority = "localhost:8444"
+profile = "mutual"
+certificate = "../certs/server.pem"
+private_key = "../certs/server.key"
+client_ca = "../certs/client-ca.pem"
+max_connections = 64
+max_request_bytes = 1048576
+max_response_bytes = 4194304
+hsts_max_age_seconds = 300

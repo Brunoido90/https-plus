@@ -1,0 +1,13 @@
+# Paths are relative to this configuration file.
+# Local laboratory profile. Replace authority/certificates before deployment.
+bind = "127.0.0.1:8443"
+authority = "localhost:8443"
+profile = "public"
+certificate = "../certs/server.pem"
+private_key = "../certs/server.key"
+max_connections = 64
+max_request_bytes = 1048576
+max_response_bytes = 4194304
+hsts_max_age_seconds = 300
+# Optional: reverse proxy to a different port on loopback only.
+# upstream = "127.0.0.1:9000"

@@ -1,0 +1,26 @@
+# Illustrative systemd unit; only after passing the release and operator review.
+[Unit]
+Description=HTTPS Plus experimental TLS gateway
+After=network.target
+
+[Service]
+Type=simple
+User=https-plus
+Group=https-plus
+ExecStartPre=/usr/local/bin/https-plus check --config /etc/https-plus/gateway.toml
+ExecStart=/usr/local/bin/https-plus serve --config /etc/https-plus/gateway.toml
+Restart=on-failure
+RestartSec=3s
+TimeoutStopSec=40s
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+UMask=0077
+LimitNOFILE=4096
+# Example bound for the default small-body configuration; tune from measured load.
+MemoryMax=1G
+TasksMax=256
+
+[Install]
+WantedBy=multi-user.target

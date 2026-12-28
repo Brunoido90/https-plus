@@ -41,7 +41,7 @@ Requirements: stable Rust/Cargo from [rustup](https://rustup.rs/), Git, OpenSSL 
 Extract or clone the repository and enter its root.
 
 ```bash
-./scripts/dev-pki.sh
+bash scripts/dev-pki.sh
 cargo generate-lockfile
 cargo fmt --all
 cargo build --locked

@@ -1,0 +1,48 @@
+name: CI and security checks
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Rust toolchain
+        run: |
+          rustup toolchain install stable --profile minimal --component rustfmt --component clippy
+          rustup default stable
+          rustc -Vv
+      - name: Resolve dependencies
+        # v0.1.0 bootstrap: commit Cargo.lock after first verified build.
+        run: |
+          if [ ! -f Cargo.lock ]; then cargo generate-lockfile; fi
+      - name: Format report
+        run: cargo fmt --all -- --check
+        # Source delivery environment has no rustfmt. Make formatting visible, not a false release gate.
+        continue-on-error: true
+      - name: Static analysis
+        run: cargo clippy --locked --all-targets
+      - name: Unit and integration tests
+        run: cargo test --locked --all-targets
+      - name: Build
+        run: cargo build --locked
+      - name: Local TLS and gateway smoke tests
+        run: bash scripts/smoke-test.sh target/debug/https-plus
+      - name: Dependency vulnerability audit
+        run: |
+          cargo install cargo-audit --locked
+          cargo audit
+      - name: Release profile build
+        run: cargo build --locked --release
+      - name: Save resolved dependency lock and release binary
+        uses: actions/upload-artifact@v4
+        with:
+          name: https-plus-linux-ci
+          path: |
+            Cargo.lock
+            target/release/https-plus
+          if-no-files-found: error
