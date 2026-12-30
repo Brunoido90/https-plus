@@ -121,4 +121,59 @@ expect_failure "no client certificate" "${base[@]}" "$mut/_https_plus/health"
 expect_failure "untrusted client certificate" "${base[@]}" --cert "$work/pki/rogue-client.pem" --key "$work/pki/rogue-client.key" "$mut/_https_plus/health"
 expect_status 200 "${identity[@]}" "$mut/_https_plus/health"
 "$bin" probe --connect "127.0.0.1:$mutual_port" --server-name localhost --authority "localhost:$mutual_port" --ca "$work/pki/server-ca.pem" --client-cert "$work/pki/client.pem" --client-key "$work/pki/client.key"
+# Bounded loopback load and compatibility check. No external targets.
+python3 - "$work/pki" "$public_port" "$mutual_port" <<'PYLOAD'
+from concurrent.futures import ThreadPoolExecutor
+from http.client import HTTPSConnection
+from pathlib import Path
+import json, math, platform, ssl, sys, time
+
+pki = Path(sys.argv[1])
+print('Client:', platform.python_version(), ssl.OPENSSL_VERSION, flush=True)
+for profile, port in zip(('public', 'mutual'), map(int, sys.argv[2:])):
+    ctx = ssl.create_default_context(cafile=str(pki / 'server-ca.pem'))
+    ctx.minimum_version = ssl.TLSVersion.TLSv1_3
+    ctx.set_alpn_protocols(['http/1.1'])
+    if profile == 'mutual':
+        ctx.load_cert_chain(pki / 'client.pem', pki / 'client.key')
+
+    def request(i):
+        start = time.monotonic()
+        conn = HTTPSConnection('localhost', port, context=ctx, timeout=10)
+        try:
+            conn.connect()
+            if conn.sock.version() != 'TLSv1.3':
+                raise RuntimeError('Unexpected TLS version')
+            echo = profile == 'public' and i % 4 == 3
+            path = '/echo' if echo else '/_https_plus/policy'
+            payload = f'item-{i}' if echo else None
+            conn.request('POST' if echo else 'GET', path, body=payload,
+                         headers={'Host': f'localhost:{port}', 'Connection': 'close'})
+            response = conn.getresponse()
+            if response.status != 200 or response.version != 11:
+                raise RuntimeError((profile, i, response.status, response.version))
+            data = json.loads(response.read())
+            if echo:
+                if data['body'] != payload or data['forwarded_proto'] != 'https':
+                    raise RuntimeError('Backend response mismatch')
+            elif data['profile'] != profile or data['early_data'] is not False:
+                raise RuntimeError('Policy mismatch')
+            return (time.monotonic() - start) * 1000
+        finally:
+            conn.close()
+
+    for workers in (1, 4, 8, 4, 1):
+        count = workers * 20
+        begin = time.monotonic()
+        with ThreadPoolExecutor(max_workers=workers) as pool:
+            times = sorted(pool.map(request, range(count)))
+        elapsed = time.monotonic() - begin
+        print(json.dumps(dict(profile=profile, concurrency=workers, passed=count,
+            requests_per_second=round(count / elapsed, 1),
+            p50_ms=round(times[math.ceil(count * .50)-1], 2),
+            p95_ms=round(times[math.ceil(count * .95)-1], 2),
+            max_ms=round(times[-1], 2))), flush=True)
+    request(0)
+    print('PASS recovery:', profile, flush=True)
+PYLOAD
 echo "All smoke assertions passed."
