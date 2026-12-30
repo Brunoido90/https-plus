@@ -1,6 +1,31 @@
 # Verification matrix and release gate
 
-The source was prepared in an environment without rustc, cargo or rustfmt. No successful Rust compilation, runtime test, benchmark or external audit is claimed. The development PKI script was executed with OpenSSL and the expected server/client certificate verification and untrusted-client rejection were observed. Both bash scripts were syntax-checked individually. The Python backend returned valid local JSON; TOML/YAML syntax, Python syntax, repository-relative document links and the packaged archive were checked. The repository is an **uncompiled source preview**.
+## Recorded evidence
+
+[CI run 16](https://github.com/Brunoido90/https-plus/actions/runs/52844514487) on Linux x86-64 passed all seven Rust tests and the local gateway checks. The clients were curl, the Rust probe and Python 3.14.4 with OpenSSL 3.5.5. Checks included TLS 1.2 rejection, certificate trust, hostname validation, required client credentials, Host policy, header handling and message limits.
+
+### Short loopback load test
+
+Each profile completed 360 requests at 1, 4, 8, 4 and 1 concurrent clients, followed by one successful recovery request. Each request opened a fresh verified connection. The public workload mixed policy reads and backend POSTs. Mutual TLS used policy reads only. The table shows the 160 requests per profile at eight clients in [the job log](https://github.com/Brunoido90/https-plus/actions/runs/52844514487/job/163586276389).
+
+| Profile | Requests/s | Median | 95th percentile | Maximum |
+| --- | ---: | ---: | ---: | ---: |
+| Public | 447.2 | 17.24 ms | 24.53 ms | 32.47 ms |
+| Mutual TLS | 386.6 | 19.78 ms | 27.86 ms | 33.24 ms |
+
+Timing includes the client, connection setup and response processing on a shared runner. The workloads differ. These figures cannot isolate mTLS overhead or predict production throughput. The test stays below the configured 16-connection limit. It does not measure saturation or long-term resource growth.
+
+### Platform coverage
+
+[Run 17](https://github.com/Brunoido90/https-plus/actions/runs/52844840337) added two passing jobs. [Ubuntu ARM64](https://github.com/Brunoido90/https-plus/actions/runs/52844840337/job/163587368963) built the gateway and completed five fresh start/load/stop cycles with temporary certificates (3,600 load requests and ten recovery checks). [Windows x86-64](https://github.com/Brunoido90/https-plus/actions/runs/52844840337/job/163587369453) built the executable and passed seven Rust tests. Windows network behavior and browser compatibility remain unverified.
+
+### Release evidence still needed
+
+- The dependency scan covered 99 resolved crates and flagged unmaintained `rustls-pemfile` ([RUSTSEC-2025-0134](https://rustsec.org/advisories/RUSTSEC-2025-0134)). Migrate certificate and key loading to a maintained parser and rerun the certificate tests. A passing audit step can include maintenance warnings.
+
+- Resolve the two rustls ring provider deprecation warnings and review provider compatibility before changing TLS behavior.
+- For a sustained staging run, record the exact revision, dependency lock, platform, backend, test duration, latency distribution, error counts, memory and open descriptors over time. Compare the same workload against an agreed HTTPS baseline and verify recovery after load stops.
+- Have an independent reviewer reproduce the checks and record findings, fixes and retest results against a specific revision. Keep production rollout blocked until the remaining gates below are satisfied.
 
 ## Test matrix
 
@@ -24,6 +49,7 @@ The source was prepared in an environment without rustc, cargo or rustfmt. No su
 | A01 | configured TLS 1.3 early-data/ticket policy | code review; additional live negative test required | source |
 | A02 | deadline/concurrency under adversarial load | bounded resources; measure in lab | manual release gate |
 | A03 | request parsing, chunked bodies, trailers, framing, HEAD/304 | fuzz/property & integration coverage still needed | manual release gate |
+| L01 | staged loopback load and recovery | correct data and policy at each stage | smoke |
 
 ### Before release (blocking)
 
