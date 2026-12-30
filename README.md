@@ -10,7 +10,7 @@ HTTPS Plus keeps the existing `https://` scheme and standard TLS/HTTP wire forma
 
 ## Architecture
 
-![HTTPS request through HTTPS Plus to the optional loopback backend](docs/https-plus-flow.svg)
+![HTTPS request through HTTPS Plus to the optional loopback backend](https://github.com/Brunoido90/https-plus/raw/c4ca1135dfc5709af5bb1e1aeb643b1d11e5a0f9/docs/https-plus-flow.svg)
 
 ```text
  HTTPS client                       HTTPS Plus                 application (optional)
