@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 206" role="img" aria-labelledby="title">
+<title id="title">HTTPS Plus request flow from client to gateway and optional loopback backend</title>
+<style>
+text{font:15px system-ui,sans-serif;fill:#b4cce1;text-anchor:middle}
+.head{font-size:21px;font-weight:700;fill:#f2faff}
+.packet{animation:travel 4s ease-in-out infinite}
+.second{animation-delay:2s}
+@keyframes travel{0%,45%,100%{opacity:0}5%,39%{opacity:1}45%,100%{transform:translateX(139px)}}
+@media(prefers-reduced-motion:reduce){.packet{animation:none;transform:translateX(69px)}}
+</style>
+<rect width="900" height="206" rx="18" fill="#091524"/>
+<g fill="#12263c" stroke="#365570">
+<rect x="22" y="55" width="160" height="104" rx="14"/>
+<rect x="718" y="55" width="160" height="104" rx="14"/>
+<rect x="332" y="25" width="236" height="164" rx="18" stroke="#47e3c1" fill="#0b3037"/>
+</g>
+<path d="M182 107H328m-9-6 9 6-9 6M568 107H714m-9-6 9 6-9 6" fill="none" stroke="#6792ad" stroke-width="2"/>
+<g fill="#49f4ca">
+<circle class="packet" cx="186" cy="107" r="5"/>
+<circle class="packet second" cx="572" cy="107" r="5"/>
+</g>
+<path d="M450 41l16 6v11q0 13-16 21-16-8-16-21V47zM442 58l6 6 10-12" fill="none" stroke="#49f4ca" stroke-width="3" stroke-linejoin="round"/>
+<text x="102" y="103" class="head">Client</text>
+<text x="102" y="129">HTTPS</text>
+<text x="257" y="88">TLS 1.3</text>
+<text x="257" y="137">HTTP/1.1</text>
+<text x="450" y="108" class="head">HTTPS Plus</text>
+<text x="450" y="136">Request limits</text>
+<text x="450" y="158">Header policy</text>
+<text x="643" y="88">Loopback</text>
+<text x="643" y="137">HTTP/1.1</text>
+<text x="798" y="103" class="head">Backend</text>
+<text x="798" y="129">Optional</text>
+</svg>
