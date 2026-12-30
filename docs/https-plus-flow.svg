@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="390" viewBox="0 0 1100 390" role="img" aria-labelledby="title desc">
-<title id="title">HTTPS Plus • Request and response</title>
-<desc id="desc">An HTTPS client sends a request over TLS 1.3. The gateway checks request limits and header policy before forwarding to an optional loopback backend. The response travels back through the gateway.</desc>
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="414" viewBox="0 0 1100 414" role="img" aria-labelledby="title desc">
+<title id="title">HTTPS Plus • Host policy in action</title>
+<desc id="desc">The gateway forwards a matching Host and returns the response. A second request with a mismatched Host stops at the gateway.</desc>
 <defs>
 <radialGradient id="bg"><stop stop-color="#103848"/><stop offset="1" stop-color="#070f20"/></radialGradient>
 <linearGradient id="glass" x2="1" y2="1"><stop stop-color="#206876"/><stop offset=".55" stop-color="#0b3949"/><stop offset="1" stop-color="#0d2039"/></linearGradient>
@@ -10,29 +10,45 @@
 <style>
 text{font:17px system-ui,sans-serif;fill:#abc3df;text-anchor:middle}
 .name{font-size:24px;font-weight:650;fill:#f3faff}.mono{font:600 15px monospace;letter-spacing:1.6px}.mint{fill:#5ef4d3}.blue{fill:#89baff}
-.run{animation:route 8s linear infinite}.return{animation:reply 8s linear infinite}.spin{animation:turn 24s linear infinite}.pulse{animation:scan 8s ease-out infinite}.tick{animation:check 8s ease-in-out infinite}
-@keyframes route{0%,3%{transform:translateX(0);opacity:0}6%,22%{opacity:1}25%,36%{transform:translateX(262px);opacity:0}37%{transform:translateX(486px);opacity:0}40%,54%{opacity:1}57%,100%{transform:translateX(748px);opacity:0}}
-@keyframes reply{0%,61%{transform:translateX(748px);opacity:0}64%,76%{opacity:1}79%{transform:translateX(486px);opacity:0}80%{transform:translateX(262px);opacity:0}83%,96%{opacity:1}99%,100%{transform:translateX(0);opacity:0}}
+.spin{animation:turn 26s linear infinite}
 @keyframes turn{to{transform:rotate(360deg)}}
-@keyframes scan{0%,22%,76%{opacity:0;transform:scale(.65)}24%,78%{opacity:.9;transform:scale(.68)}39%,75%,94%,100%{opacity:0;transform:scale(1.25)}}
-@keyframes check{0%,23%{stroke-dashoffset:65}34%,88%{stroke-dashoffset:0}98%,100%{stroke-dashoffset:-65}}
-@media(prefers-reduced-motion:reduce){.run,.return,.spin,.pulse,.tick{animation:none}.run{transform:translateX(130px)}.return{transform:translateX(615px)}.pulse{opacity:0}}
+.mesh{animation:float 9s ease-in-out infinite alternate}
+@keyframes float{to{transform:translate(8px,-7px)}}
+.run,.return,.deny,.beam,.tick,.blocked,.pulse,.status{animation:var(--motion) 16s linear infinite;opacity:0}
+.run{--motion:route}.return{--motion:reply}.deny{--motion:stop}.beam{--motion:sweep}.tick{--motion:pass}.blocked{--motion:reject}.pulse{--motion:ring}
+@keyframes route{0%,2%{transform:translateX(0);opacity:0}4%,13%{opacity:1}15%,24%{transform:translateX(262px);opacity:0}25%{transform:translateX(486px);opacity:0}27%,36%{opacity:1}38%,100%{transform:translateX(748px);opacity:0}}
+@keyframes reply{0%,39%{transform:translateX(748px);opacity:0}41%,48%{opacity:1}50%{transform:translateX(486px);opacity:0}51%{transform:translateX(262px);opacity:0}53%,60%{opacity:1}62%,100%{transform:translateX(0);opacity:0}}
+@keyframes stop{0%,65%{transform:translateX(0);opacity:0}67%,76%{opacity:1}78%,100%{transform:translateX(262px);opacity:0}}
+@keyframes sweep{0%,14%,77%{transform:translateY(-53px);opacity:0}15%,21%,78%,84%{opacity:1}22%,85%,100%{transform:translateY(53px);opacity:0}}
+@keyframes pass{0%,21%{opacity:0;stroke-dashoffset:65}22%{opacity:1}25%,60%{opacity:1;stroke-dashoffset:0}63%,100%{opacity:0;stroke-dashoffset:0}}
+@keyframes reject{0%,84%,99%,100%{opacity:0}86%,97%{opacity:1}}
+@keyframes ring{0%,21%{opacity:0;transform:scale(.72)}23%{opacity:1}32%,100%{opacity:0;transform:scale(1.2)}}
+@keyframes phase0{0%,0%,14%,100%{opacity:0}0.6%,13.4%{opacity:1}}
+@keyframes phase1{0%,14%,22%,100%{opacity:0}14.6%,21.4%{opacity:1}}
+@keyframes phase2{0%,22%,39%,100%{opacity:0}22.6%,38.4%{opacity:1}}
+@keyframes phase3{0%,39%,63%,100%{opacity:0}39.6%,62.4%{opacity:1}}
+@keyframes phase4{0%,63%,77%,100%{opacity:0}63.6%,76.4%{opacity:1}}
+@keyframes phase5{0%,77%,85%,100%{opacity:0}77.6%,84.4%{opacity:1}}
+@keyframes phase6{0%,85%,100%,100%{opacity:0}85.6%,99.4%{opacity:1}}
+.still{display:none}@media(prefers-reduced-motion:reduce){.spin,.mesh,.run,.return,.deny,.beam,.tick,.blocked,.pulse,.status{animation:none}.still{display:inline}.tick{opacity:1}}
 </style>
 </defs>
-<rect width="1100" height="390" rx="24" fill="url(#bg)"/>
-<rect width="1100" height="390" rx="24" fill="url(#grid)"/>
+<rect width="1100" height="414" rx="24" fill="url(#bg)"/>
+<rect width="1100" height="414" rx="24" fill="url(#grid)"/>
+<g class="mesh" stroke="#72aeeb" stroke-opacity=".15" fill="#599cca" fill-opacity=".42"><path fill="none" d="M14 254L68 307 209 248 267 290 371 236 414 301M688 269L776 237 858 283 935 258 1050 315 1082 221"/><circle cx="68" cy="307" r="3"/><circle cx="209" cy="248" r="3"/><circle cx="267" cy="290" r="3"/><circle cx="371" cy="236" r="3"/><circle cx="776" cy="237" r="3"/><circle cx="858" cy="283" r="3"/><circle cx="935" cy="258" r="3"/><circle cx="1050" cy="315" r="3"/></g>
 <path d="M32 65H1068M32 331H1068" stroke="#243950"/>
 <path d="M43 24v22M32 35h22" stroke="#60ffdc" stroke-width="6"/>
 <text x="145" y="43" class="name">HTTPS Plus</text>
-<text x="950" y="41" class="mono">GATEWAY  /  HTTP/1.1</text>
+<text x="950" y="41" class="mono">HTTP/1.1  /  DEMO</text>
 <g stroke="#35536b" fill="none" stroke-width="2">
 <path d="M176 153H438M662 153H924M176 193H438M662 193H924"/>
 <path stroke="#56e4c9" d="M302 147l7 6-7 6m486-12 7 6-7 6"/>
 <path stroke="#84b6ff" d="M310 187l-7 6 7 6m486-12-7 6 7 6"/>
 </g>
 <text x="307" y="126" class="mono mint">TLS 1.3</text><text x="793" y="126" class="mono mint">LOOPBACK</text>
-<g transform="translate(176 153)"><g class="run" fill="#58ffdb"><rect x="-19" y="-5" width="38" height="10" rx="5" filter="url(#glow)"/><path d="M-24 0L6-3V3Z"/><circle cx="6" r="4" fill="white"/></g></g>
-<g transform="translate(176 193)"><g class="return" fill="#73aaff"><rect x="-19" y="-5" width="38" height="10" rx="5" filter="url(#glow)"/><path d="M24 0L-6-3V3Z"/><circle cx="-6" r="4" fill="white"/></g></g>
+<g transform="translate(176 153)"><g class="run" fill="#42ffac"><rect x="-19" y="-5" width="38" height="10" rx="5" filter="url(#glow)"/><path d="M-24 0L6-3V3Z"/><circle cx="6" r="4" fill="white"/><circle cx="-12" r="3" opacity="0.8"/><circle cx="-21" r="2.45" opacity="0.6200000000000001"/><circle cx="-30" r="1.9" opacity="0.44000000000000006"/><circle cx="-39" r="1.3499999999999999" opacity="0.26"/></g></g>
+<g transform="translate(176 193)"><g class="return" fill="#73aaff"><rect x="-19" y="-5" width="38" height="10" rx="5" filter="url(#glow)"/><path d="M24 0L-6-3V3Z"/><circle cx="-6" r="4" fill="white"/><circle cx="12" r="3" opacity="0.8"/><circle cx="21" r="2.45" opacity="0.6200000000000001"/><circle cx="30" r="1.9" opacity="0.44000000000000006"/><circle cx="39" r="1.3499999999999999" opacity="0.26"/></g></g>
+<g transform="translate(176 153)"><g class="deny" fill="#ff5269"><rect x="-19" y="-5" width="38" height="10" rx="5" filter="url(#glow)"/><path d="M-24 0L6-3V3Z"/><circle cx="6" r="4" fill="white"/><circle cx="-12" r="3" opacity="0.8"/><circle cx="-21" r="2.45" opacity="0.6200000000000001"/><circle cx="-30" r="1.9" opacity="0.44000000000000006"/><circle cx="-39" r="1.3499999999999999" opacity="0.26"/></g></g>
 <g transform="translate(550 173)" fill="none">
 <circle r="107" stroke="#255467"/><circle r="101" stroke="#5da4ab" stroke-dasharray="1 9.58" stroke-width="4"/>
 <circle class="spin" r="107" stroke="#62e8d5" stroke-width="3" stroke-dasharray="70 98.07"/>
@@ -40,6 +56,9 @@ text{font:17px system-ui,sans-serif;fill:#abc3df;text-anchor:middle}
 <circle r="87" fill="#092235" stroke="#31758a"/>
 <path d="M0-62L53-42V-4Q53 40 0 65Q-53 40-53-4V-42Z" fill="url(#glass)" stroke="url(#edge)" stroke-width="4"/>
 <path d="M0-56L47-38V-4Q47 35 0 58Z" fill="#41e4d2" opacity=".09"/>
+<path d="M-48-38L0-56 48-38Q15-38-48 1Z" fill="#cbffff" opacity=".16"/><path d="M-45-33L0-50 45-33" stroke="white" opacity=".45"/>
+<g class="beam" stroke="#ffe3a3"><path d="M-65 0H65" stroke-width="9" filter="url(#glow)"/><path d="M-65 0H65" stroke-width="2"/></g>
+<g class="blocked" stroke="#ff6278"><circle r="88" stroke-width="4"/><path d="M0-62L53-42V-4Q53 40 0 65Q-53 40-53-4V-42Z" stroke-width="4" fill="#4a172d" fill-opacity=".87"/><path d="M-18-22L18 14M18-22L-18 14" stroke-linecap="round" stroke-width="8"/></g>
 <path class="tick" d="M-23-1L-7 15L24-18" stroke="#86ffe3" stroke-linecap="round" stroke-linejoin="round" stroke-width="8" stroke-dasharray="65"/>
 </g>
 <g fill="#101f35" stroke="#36526d" stroke-width="2"><rect x="52" y="111" width="124" height="124" rx="30"/><rect x="924" y="111" width="124" height="124" rx="30"/></g>
@@ -51,5 +70,12 @@ text{font:17px system-ui,sans-serif;fill:#abc3df;text-anchor:middle}
 <text x="114" y="273" class="name">Client</text><text x="114" y="300">HTTPS</text>
 <text x="550" y="311" class="name">HTTPS Plus Gateway</text>
 <text x="986" y="273" class="name">Backend</text><text x="986" y="300">Optional</text>
-<text x="110" y="366" class="mono mint">REQUEST →</text><text x="550" y="366">Request limits  ·  Header policy</text><text x="986" y="366" class="mono blue">← RESPONSE</text>
+<g class="status" style="--motion:phase0"><rect x="36" y="350" width="212" height="44" rx="22" fill="#65ffce" fill-opacity=".09" stroke="#65ffce" stroke-opacity=".5"/><text x="142" y="378" class="mono" style="fill:#65ffce">TLS 1.3</text><text x="550" y="379" style="font-size:20px;fill:#eef5ff">Encrypted request</text></g>
+<g class="status" style="--motion:phase1"><rect x="36" y="350" width="212" height="44" rx="22" fill="#f4d188" fill-opacity=".09" stroke="#f4d188" stroke-opacity=".5"/><text x="142" y="378" class="mono" style="fill:#f4d188">POLICY CHECK</text><text x="550" y="379" style="font-size:20px;fill:#eef5ff">Checking the Host header</text></g>
+<g class="status" style="--motion:phase2"><rect x="36" y="350" width="212" height="44" rx="22" fill="#65ffce" fill-opacity=".09" stroke="#65ffce" stroke-opacity=".5"/><text x="142" y="378" class="mono" style="fill:#65ffce">ALLOWED</text><text x="550" y="379" style="font-size:20px;fill:#eef5ff">Host matches · Forwarding to backend</text></g>
+<g class="status" style="--motion:phase3"><rect x="36" y="350" width="212" height="44" rx="22" fill="#89baff" fill-opacity=".09" stroke="#89baff" stroke-opacity=".5"/><text x="142" y="378" class="mono" style="fill:#89baff">RESPONSE</text><text x="550" y="379" style="font-size:20px;fill:#eef5ff">Returning the backend response</text></g>
+<g class="status" style="--motion:phase4"><rect x="36" y="350" width="212" height="44" rx="22" fill="#ff8d96" fill-opacity=".09" stroke="#ff8d96" stroke-opacity=".5"/><text x="142" y="378" class="mono" style="fill:#ff8d96">TLS 1.3</text><text x="550" y="379" style="font-size:20px;fill:#eef5ff">New request · Different Host</text></g>
+<g class="status" style="--motion:phase5"><rect x="36" y="350" width="212" height="44" rx="22" fill="#f4d188" fill-opacity=".09" stroke="#f4d188" stroke-opacity=".5"/><text x="142" y="378" class="mono" style="fill:#f4d188">POLICY CHECK</text><text x="550" y="379" style="font-size:20px;fill:#eef5ff">Checking the Host header</text></g>
+<g class="status" style="--motion:phase6"><rect x="36" y="350" width="212" height="44" rx="22" fill="#ff8d96" fill-opacity=".09" stroke="#ff8d96" stroke-opacity=".5"/><text x="142" y="378" class="mono" style="fill:#ff8d96">BLOCKED</text><text x="550" y="379" style="font-size:20px;fill:#eef5ff">Host mismatch · No forwarding</text></g>
+<text class="still" x="400" y="378">Matching Host → Forwarded     ·     Host mismatch → Blocked</text><text class="mono" x="958" y="378">HOST POLICY</text>
 </svg>
