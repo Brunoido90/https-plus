@@ -1,5 +1,7 @@
 # HTTPS Plus
 
+**Daniele Bruno Spagnolo** created HTTPS Plus to strengthen the security of existing HTTPS deployments.
+
 **An experimental open HTTPS hardening profile and Rust reference gateway.**
 
 **Status: v0.1.0 source preview — not audited, not an IETF standard, not production-ready.**
