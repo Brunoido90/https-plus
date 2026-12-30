@@ -46,3 +46,30 @@ jobs:
             Cargo.lock
             target/release/https-plus
           if-no-files-found: error
+
+  portability:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04-arm, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Record platform and run Rust tests
+        run: |
+          rustc -Vv
+          cargo test --all-targets
+      - name: Build gateway
+        run: cargo build --locked
+      - name: Repeat isolated gateway startup, load and teardown on ARM64
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          set -euo pipefail
+          for cycle in 1 2 3 4 5; do
+            echo "Gateway test cycle $cycle"
+            bash scripts/smoke-test.sh target/debug/https-plus
+          done
