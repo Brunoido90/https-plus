@@ -39,7 +39,7 @@ jobs:
       - name: Release profile build
         run: cargo build --locked --release
       - name: Save resolved dependency lock and release binary
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: https-plus-linux-ci
           path: |
