@@ -4,8 +4,8 @@
 
 Do not expose this experimental preview to real traffic until a competent security review, the release gate, integration/load testing and a rollback plan have passed. Existing mature HTTPS gateways are appropriate production defaults. Start in an isolated lab.
 
-1. Install stable Rust, native build tools, OpenSSL and curl. Windows users can build the Rust binary natively, but the bash PKI/smoke scripts are written for Linux/macOS or WSL; no Windows CI is supplied.
-2. Generate and commit the reviewed Cargo.lock; run formatting, CI, dependency audit and release build with --locked.
+1. Install stable Rust, native build tools, OpenSSL and curl. Windows users can build the Rust binary natively, but the bash PKI/smoke scripts are written for Linux/macOS or WSL; Windows CI covers Rust tests and the build, not live gateway smoke tests.
+2. Use the committed Cargo.lock; review dependency changes and run formatting, CI, dependency audit and the release build with --locked.
 3. Set a real fully qualified authority such as api.example.org (ASCII/punycode). Use :port only when clients actually send that Host form.
 4. Obtain a server certificate from an appropriate trusted CA or organizational PKI; provide leaf and intermediate chain in PEM order and an unencrypted PEM private key protected by OS permissions. Do not copy the development CA.
 5. If using mutual mode, use a dedicated client CA with narrowly scoped issuance and short-lived client certificates. Keep signing keys elsewhere.
@@ -60,7 +60,9 @@ On Unix CTRL-C or SIGTERM stops accepting new connections and drains existing ta
 
 - Check loads TLS configuration and keypair but does not authenticate the public name or check live availability.
 - Probe uses a CA supplied by the operator, enforces TLS 1.3, checks negotiated ALPN, HSTS/nosniff/referrer policy, status and reported version.
-- Read health separately from backend readiness. Add operational metrics outside the gateway; no metrics server or alerting service is bundled.
+- The health endpoint is gateway liveness only; it stays healthy if the backend is down. Monitor backend readiness using a safe, application-defined HTTPS endpoint forwarded through the gateway, with certificate verification and client credentials where required. Alert on unexpected status or latency separately from gateway liveness.
+- The gateway logs upstream response status and elapsed time, or the failure category (timeout / unavailable or invalid) and elapsed time. It does not log the request URI, body, headers, private key or client identity. Aggregate those events with external logging and alerting; no metrics server or alerting service is bundled.
+- For loopback-only sustained checks, run `HTTPS_PLUS_SOAK_SECONDS=300 bash scripts/smoke-test.sh target/debug/https-plus` (up to 1,800 seconds per profile). The optional soak records per-batch p95/max latency, request count, and Linux process RSS and open descriptors. Compare staging measurements with an agreed baseline and operational budgets; the smoke is not a production capacity test.
 - Status 400: invalid parsed request; 405: unsupported method/upgrade; 408: body timeout; 413: request limit; 417: unsupported Expect; 421: Host mismatched; 502: backend unavailable/invalid or response over limit; 504: backend timeout. Parser-generated errors or failed TLS may close without a service JSON body.
 
 ## 4. Rotation and updates

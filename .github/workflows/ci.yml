@@ -10,27 +10,27 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4, run 25
+        with:
+          persist-credentials: false
       - name: Rust toolchain
         run: |
           rustup toolchain install stable --profile minimal --component rustfmt --component clippy
           rustup default stable
           rustc -Vv
-      - name: Resolve dependencies
-        # v0.1.0 bootstrap: commit Cargo.lock after first verified build.
-        run: |
-          if [ ! -f Cargo.lock ]; then cargo generate-lockfile; fi
-      - name: Format report
+      - name: Verify committed dependency lock
+        run: cargo metadata --locked --format-version 1 > /dev/null
+      - name: Check Rust formatting
         run: cargo fmt --all -- --check
-        # Source delivery environment has no rustfmt. Make formatting visible, not a false release gate.
-        continue-on-error: true
       - name: Static analysis
         run: cargo clippy --locked --all-targets
       - name: Unit and integration tests
         run: cargo test --locked --all-targets
       - name: Build
         run: cargo build --locked
-      - name: Local TLS and gateway smoke tests
+      - name: Local TLS, gateway smoke and bounded soak tests
+        env:
+          HTTPS_PLUS_SOAK_SECONDS: "60"
         run: bash scripts/smoke-test.sh target/debug/https-plus
       - name: Dependency vulnerability audit
         run: |
@@ -39,7 +39,7 @@ jobs:
       - name: Release profile build
         run: cargo build --locked --release
       - name: Save resolved dependency lock and release binary
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4, run 25
         with:
           name: https-plus-linux-ci
           path: |
@@ -55,13 +55,13 @@ jobs:
     runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4, run 25
         with:
           persist-credentials: false
       - name: Record platform and run Rust tests
         run: |
           rustc -Vv
-          cargo test --all-targets
+          cargo test --locked --all-targets
       - name: Build gateway
         run: cargo build --locked
       - name: Repeat isolated gateway startup, load and teardown on ARM64

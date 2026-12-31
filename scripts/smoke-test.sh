@@ -47,12 +47,47 @@ config public "$public_port"
 config mutual "$mutual_port"
 "$bin" check --config "$work/public.toml" >/dev/null
 "$bin" check --config "$work/mutual.toml" >/dev/null
+# PEM regression checks: the maintained parser must preserve certificate bundles
+# and reject missing, empty, malformed, or mismatched credentials.
+cat "$work/pki/server.pem" "$work/pki/server-ca.pem" > "$work/pki/server-chain.pem"
+sed 's@pki/server.pem@pki/server-chain.pem@' "$work/public.toml" > "$work/chain.toml"
+"$bin" check --config "$work/chain.toml" >/dev/null
+echo "PASS certificate bundle accepted"
+: > "$work/pki/empty.pem"
+printf '%s\n' '-----BEGIN CERTIFICATE-----' '!!!' '-----END CERTIFICATE-----' > "$work/pki/malformed.pem"
+printf '%s\n' '-----BEGIN PRIVATE KEY-----' '!!!' '-----END PRIVATE KEY-----' > "$work/pki/malformed-key.pem"
+cat "$work/pki/server.pem" "$work/pki/malformed.pem" > "$work/pki/malformed-chain.pem"
+reject_pem() {
+  local name="$1" field="$2" replacement="$3"
+  sed "s@pki/$field@pki/$replacement@" "$work/public.toml" > "$work/bad-pem.toml"
+  if "$bin" check --config "$work/bad-pem.toml" >"$work/bad-pem.log" 2>&1; then
+    echo "FAIL: $name unexpectedly accepted" >&2; exit 1
+  fi
+  echo "PASS $name rejected"
+}
+reject_pem "missing certificate" server.pem missing.pem
+reject_pem "empty certificate" server.pem empty.pem
+reject_pem "malformed certificate" server.pem malformed.pem
+reject_pem "malformed trailing certificate" server.pem malformed-chain.pem
+reject_pem "missing key" server.key missing.key
+reject_pem "empty key" server.key empty.pem
+reject_pem "certificate instead of key" server.key server.pem
+reject_pem "malformed key" server.key malformed-key.pem
+reject_pem "mismatched key" server.key client.key
+sed 's@pki/client-ca.pem@pki/empty.pem@' "$work/mutual.toml" > "$work/bad-ca.toml"
+if "$bin" check --config "$work/bad-ca.toml" >/dev/null 2>&1; then
+  echo "FAIL: empty mutual client CA accepted" >&2; exit 1
+fi
+echo "PASS empty mutual client CA rejected"
 cp "$work/public.toml" "$work/bad.toml"
 echo 'client_ca = "pki/client-ca.pem"' >> "$work/bad.toml"
 if "$bin" check --config "$work/bad.toml" >/dev/null 2>&1; then
   echo "FAIL: invalid profile accepted"; exit 1
 fi
-python3 "$root/examples/echo_backend.py" "$backend_port" >"$work/backend.log" 2>&1 & pids+=("$!")
+start_backend() {
+python3 "$root/examples/echo_backend.py" "$backend_port" >>"$work/backend.log" 2>&1 &
+backend_pid=$!
+pids+=("$backend_pid")
 python3 - "$backend_port" <<'PYWAIT'
 import socket, sys, time
 for _ in range(40):
@@ -64,8 +99,14 @@ for _ in range(40):
 else:
     raise SystemExit("Test backend did not start")
 PYWAIT
-"$bin" serve --config "$work/public.toml" >"$work/public.log" 2>&1 & pids+=("$!")
-"$bin" serve --config "$work/mutual.toml" >"$work/mutual.log" 2>&1 & pids+=("$!")
+}
+start_backend
+"$bin" serve --config "$work/public.toml" >"$work/public.log" 2>&1 &
+public_pid=$!
+pids+=("$public_pid")
+"$bin" serve --config "$work/mutual.toml" >"$work/mutual.log" 2>&1 &
+mutual_pid=$!
+pids+=("$mutual_pid")
 
 base=(curl --silent --show-error --noproxy '*' --connect-timeout 2 --max-time 15
       --http1.1 --cacert "$work/pki/server-ca.pem")
@@ -122,15 +163,26 @@ expect_failure "untrusted client certificate" "${base[@]}" --cert "$work/pki/rog
 expect_status 200 "${identity[@]}" "$mut/_https_plus/health"
 "$bin" probe --connect "127.0.0.1:$mutual_port" --server-name localhost --authority "localhost:$mutual_port" --ca "$work/pki/server-ca.pem" --client-cert "$work/pki/client.pem" --client-key "$work/pki/client.key"
 # Bounded loopback load and compatibility check. No external targets.
-python3 - "$work/pki" "$public_port" "$mutual_port" <<'PYLOAD'
+python3 - "$work/pki" "$public_port" "$mutual_port" "$public_pid" "$mutual_pid" "${HTTPS_PLUS_SOAK_SECONDS:-0}" <<'PYLOAD'
 from concurrent.futures import ThreadPoolExecutor
 from http.client import HTTPSConnection
 from pathlib import Path
 import json, math, platform, ssl, sys, time
 
 pki = Path(sys.argv[1])
+soak_seconds = int(sys.argv[6])
+if not 0 <= soak_seconds <= 1800:
+    raise SystemExit("HTTPS_PLUS_SOAK_SECONDS must be between 0 and 1800 per profile")
+
+def resource_sample(pid):
+    proc = Path(f'/proc/{pid}')
+    if not Path('/proc/self/status').exists():
+        return {}
+    status = dict(line.split(':', 1) for line in (proc / 'status').read_text().splitlines() if ':' in line)
+    return {'rss_kib': int(status['VmRSS'].split()[0]), 'open_fds': len(list((proc / 'fd').iterdir()))}
+
 print('Client:', platform.python_version(), ssl.OPENSSL_VERSION, flush=True)
-for profile, port in zip(('public', 'mutual'), map(int, sys.argv[2:])):
+for profile, port, pid in zip(('public', 'mutual'), map(int, sys.argv[2:4]), map(int, sys.argv[4:6])):
     ctx = ssl.create_default_context(cafile=str(pki / 'server-ca.pem'))
     ctx.minimum_version = ssl.TLSVersion.TLSv1_3
     ctx.set_alpn_protocols(['http/1.1'])
@@ -173,7 +225,39 @@ for profile, port in zip(('public', 'mutual'), map(int, sys.argv[2:])):
             p50_ms=round(times[math.ceil(count * .50)-1], 2),
             p95_ms=round(times[math.ceil(count * .95)-1], 2),
             max_ms=round(times[-1], 2))), flush=True)
+    if soak_seconds:
+        start = time.monotonic()
+        count = 0
+        print(json.dumps(dict(profile=profile, phase='soak_start', **resource_sample(pid))), flush=True)
+        with ThreadPoolExecutor(max_workers=4) as pool:
+            while time.monotonic() - start < soak_seconds:
+                batch = sorted(pool.map(request, range(count, count + 40)))
+                count += len(batch)
+                print(json.dumps(dict(profile=profile, phase='soak_batch', passed=count,
+                    elapsed_s=round(time.monotonic() - start, 2),
+                    p95_ms=round(batch[math.ceil(len(batch) * .95)-1], 2),
+                    max_ms=round(batch[-1], 2), **resource_sample(pid))), flush=True)
+                # Bound offered load and log volume on shared runners.
+                time.sleep(1)
+        print(json.dumps(dict(profile=profile, phase='soak_end', passed=count,
+            elapsed_s=round(time.monotonic() - start, 2), **resource_sample(pid))), flush=True)
     request(0)
     print('PASS recovery:', profile, flush=True)
 PYLOAD
+
+# Gateway liveness is distinct from backend availability; exercise failure and recovery.
+kill "$backend_pid"
+wait "$backend_pid" 2>/dev/null || true
+pids=("$public_pid" "$mutual_pid")
+expect_status 200 "$pub/_https_plus/health"
+expect_status 502 "$pub/echo"
+start_backend
+expect_status 200 "$pub/echo"
+python3 - "$work/body" <<'PYRECOVERY'
+import json, sys
+data = json.load(open(sys.argv[1]))
+assert data["path"] == "/echo" and data["forwarded_proto"] == "https", data
+PYRECOVERY
+grep -q 'upstream request failed' "$work/public.log" || fail "missing upstream failure event"
+grep -q 'upstream request completed' "$work/public.log" || fail "missing upstream success event"
 echo "All smoke assertions passed."
