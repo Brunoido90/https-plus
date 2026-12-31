@@ -137,7 +137,13 @@ grep -qi '^strict-transport-security: max-age=300' "$work/headers" || fail "HSTS
 grep -qi '^x-content-type-options: nosniff' "$work/headers" || fail "nosniff missing"
 grep -qi '^referrer-policy: no-referrer' "$work/headers" || fail "referrer policy missing"
 python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); assert d["profile"]=="public" and d["early_data"] is False' "$work/body"
-"$bin" probe --connect "127.0.0.1:$public_port" --server-name localhost --authority "localhost:$public_port" --ca "$work/pki/server-ca.pem"
+"$bin" probe --connect "127.0.0.1:$public_port" --server-name localhost --authority "localhost:$public_port" --ca "$work/pki/server-ca.pem" | tee "$work/public-probe.json"
+python3 - "$work/public-probe.json" <<'PYGROUP'
+import json, sys
+observed = json.load(open(sys.argv[1]))["observed"]
+assert observed["key_exchange_group"] == "X25519MLKEM768", observed
+print("PASS verified hybrid key exchange", observed["key_exchange_group"])
+PYGROUP
 expect_failure "TLS 1.2" "${base[@]}" --tlsv1.2 --tls-max 1.2 "$pub/_https_plus/policy"
 expect_failure "wrong server CA" curl --silent --noproxy '*' --max-time 5 --cacert "$work/pki/client-ca.pem" "$pub/_https_plus/health"
 expect_failure "wrong hostname" "$bin" probe --connect "127.0.0.1:$public_port" --server-name wrong.example --authority "localhost:$public_port" --ca "$work/pki/server-ca.pem"
@@ -161,7 +167,16 @@ expect_status 502 "$pub/oversize"
 expect_failure "no client certificate" "${base[@]}" "$mut/_https_plus/health"
 expect_failure "untrusted client certificate" "${base[@]}" --cert "$work/pki/rogue-client.pem" --key "$work/pki/rogue-client.key" "$mut/_https_plus/health"
 expect_status 200 "${identity[@]}" "$mut/_https_plus/health"
-"$bin" probe --connect "127.0.0.1:$mutual_port" --server-name localhost --authority "localhost:$mutual_port" --ca "$work/pki/server-ca.pem" --client-cert "$work/pki/client.pem" --client-key "$work/pki/client.key"
+# Explicit classical-only group, with TLS 1.3 and normal certificate validation retained.
+expect_status 200 --curves X25519 --tlsv1.3 --tls-max 1.3 "$pub/_https_plus/health"
+expect_status 200 --curves X25519 --tlsv1.3 --tls-max 1.3 "${identity[@]}" "$mut/_https_plus/health"
+"$bin" probe --connect "127.0.0.1:$mutual_port" --server-name localhost --authority "localhost:$mutual_port" --ca "$work/pki/server-ca.pem" --client-cert "$work/pki/client.pem" --client-key "$work/pki/client.key" | tee "$work/mutual-probe.json"
+python3 - "$work/mutual-probe.json" <<'PYGROUP'
+import json, sys
+observed = json.load(open(sys.argv[1]))["observed"]
+assert observed["key_exchange_group"] == "X25519MLKEM768", observed
+print("PASS verified hybrid key exchange", observed["key_exchange_group"])
+PYGROUP
 # Bounded loopback load and compatibility check. No external targets.
 python3 - "$work/pki" "$public_port" "$mutual_port" "$public_pid" "$mutual_pid" "${HTTPS_PLUS_SOAK_SECONDS:-0}" <<'PYLOAD'
 from concurrent.futures import ThreadPoolExecutor
