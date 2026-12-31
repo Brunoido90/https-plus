@@ -34,13 +34,15 @@ pub fn server(cfg: &Config) -> Result<Arc<ServerConfig>> {
         Profile::Public => builder.with_no_client_auth(),
         Profile::Mutual => {
             let ca = cfg.client_ca.as_deref().context("missing client CA")?;
-            let verifier = WebPkiClientVerifier::builder_with_provider(
-                Arc::new(roots(ca)?), provider,
-            ).build().context("build client certificate verifier")?;
+            let verifier =
+                WebPkiClientVerifier::builder_with_provider(Arc::new(roots(ca)?), provider)
+                    .build()
+                    .context("build client certificate verifier")?;
             builder.with_client_cert_verifier(verifier)
         }
     };
-    let mut tls = builder.with_single_cert(certs(&cfg.certificate)?, key(&cfg.private_key)?)
+    let mut tls = builder
+        .with_single_cert(certs(&cfg.certificate)?, key(&cfg.private_key)?)
         .context("invalid certificate or key")?;
     tls.alpn_protocols = vec![b"http/1.1".to_vec()];
     tls.max_early_data_size = 0;
@@ -50,12 +52,14 @@ pub fn server(cfg: &Config) -> Result<Arc<ServerConfig>> {
 }
 
 pub fn client(ca: &Path, identity: Option<(&Path, &Path)>) -> Result<Arc<ClientConfig>> {
-    let builder = ClientConfig::builder_with_provider(
-        Arc::new(rustls::crypto::ring::default_provider()),
-    ).with_protocol_versions(&[&rustls::version::TLS13])?
-        .with_root_certificates(roots(ca)?);
+    let builder =
+        ClientConfig::builder_with_provider(Arc::new(rustls::crypto::ring::default_provider()))
+            .with_protocol_versions(&[&rustls::version::TLS13])?
+            .with_root_certificates(roots(ca)?);
     let mut tls = match identity {
-        Some((cert, private_key)) => builder.with_client_auth_cert(certs(cert)?, key(private_key)?)?,
+        Some((cert, private_key)) => {
+            builder.with_client_auth_cert(certs(cert)?, key(private_key)?)?
+        }
         None => builder.with_no_client_auth(),
     };
     tls.alpn_protocols = vec![b"http/1.1".to_vec()];

@@ -23,7 +23,8 @@ Timing includes the client, connection setup and response processing on a shared
 
 - The dependency scan covered 99 resolved crates and flagged unmaintained `rustls-pemfile` ([RUSTSEC-2025-0134](https://rustsec.org/advisories/RUSTSEC-2025-0134)). Certificate and key loading now use `rustls-pki-types`; the old crate is removed from the committed lockfile. Re-run the certificate and dependency checks against the new revision before closing this finding. A passing audit step can include maintenance warnings.
 
-- Resolve the two rustls ring provider deprecation warnings and review provider compatibility before changing TLS behavior.
+- [Run 25](https://github.com/Brunoido90/https-plus/actions/runs/53044551727) passed Linux x86-64, ARM64 and Windows builds/tests, both local TLS profiles, the dependency vulnerability audit (98 crates) and release build on the PEM migration revision. The two deprecation warnings originate from `rustls::crypto::ring::default_provider` in the server and probe: the reported reason is no post-quantum algorithm support. Do not hide the warnings or treat the existing provider as quantum-resistant. A provider change requires a separate reviewed compatibility/security decision, locked dependency review, TLS policy/negotiation checks and all platform tests. Cargo-audit installation also warned about yanked dependencies in its own lockfile; review the audit tool supply chain separately.
+- The short CI soak now runs for 60 seconds per profile on Linux x86-64, with batch timings, request counts, process RSS and descriptor observations. Backend stop/restart smoke verifies that gateway liveness remains separate and forwarding recovers. Evidence for these new checks is pending on the new revision; it cannot replace sustained staging.
 - For a sustained staging run, record the exact revision, dependency lock, platform, backend, test duration, latency distribution, error counts, memory and open descriptors over time. Compare the same workload against an agreed HTTPS baseline and verify recovery after load stops.
 - Have an independent reviewer reproduce the checks and record findings, fixes and retest results against a specific revision. Keep production rollout blocked until the remaining gates below are satisfied.
 
@@ -52,11 +53,13 @@ Timing includes the client, connection setup and response processing on a shared
 | A02 | deadline/concurrency under adversarial load | bounded resources; measure in lab | manual release gate |
 | A03 | request parsing, chunked bodies, trailers, framing, HEAD/304 | fuzz/property & integration coverage still needed | manual release gate |
 | L01 | staged loopback load and recovery | correct data and policy at each stage | smoke |
+| L02 | bounded repeated connections / short soak | correct responses, resource observations and recovery | smoke (Linux CI) |
+| P02 | backend stopped then restarted | gateway health 200; forwarding 502 while stopped; forwarding 200 after restart | smoke |
 
 ### Before release (blocking)
 
-- Run cargo fmt --all and commit formatted code; turn CI format check into blocking (remove continue-on-error).
-- Keep the committed Cargo.lock reviewed and require it for builds and tests. Pin CI actions to reviewed full SHAs and document their updates.
+- Confirm the blocking cargo fmt --all -- --check step passes on the exact release candidate.
+- Keep the committed Cargo.lock reviewed and require it for builds and tests. CI action references are pinned to the exact SHAs observed in run 25; independently review their provenance and update the deprecated Node.js 20 actions before release.
 - Run unit tests, smoke tests, clippy (target: no warnings), cargo audit and release build on GitHub; retain test logs. Run on each supported OS and document verified versions.
 - Independently audit the Rust/TLS/HTTP configuration and dependency chain, including ALPN, session tickets/early data, certificate path handling, malformed framing, proxy header rules, cancellation behavior and trust boundaries.
 - Negative testing for timeout, overload, duplicate headers, HTTP/1.0, request trailers, upstream failures, TLS expiry/near expiry, session tickets and graceful shutdown. Fuzz untrusted HTTP inputs in an isolated lab against reference parsers and a representative backend.
