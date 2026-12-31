@@ -28,7 +28,6 @@ Installiere Rust über https://rustup.rs/, Git, OpenSSL, curl sowie Python 3 fü
 
 ```bash
 bash scripts/dev-pki.sh
-cargo generate-lockfile
 cargo fmt --all
 cargo build --locked
 cargo run --locked -- check --config config/public.toml
@@ -103,7 +102,6 @@ Erstelle ein leeres Repository (beispielsweise https-plus). Im Projektordner:
 
 ```bash
 cargo fmt --all
-cargo generate-lockfile
 cargo build --locked
 cargo test --locked --all-targets
 git init
@@ -140,7 +138,7 @@ Bei 421 muss Host/Port exakt zur Authority passen. 413 bedeutet zu großer Reque
 
 ## 9. Grenzen und nächste Schritte
 
-Diese Vorschau ist **nicht kompiliert oder unabhängig sicherheitsgeprüft**. Der Entwicklungsrechner hatte keine Rust-Toolchain. OpenSSL-PKI und Shellsyntax wurden geprüft; GitHub Actions ist für die weiteren Tests vorbereitet. Es gibt noch kein Cargo.lock, keine verifizierte Release-Binärdatei, keinen unabhängigen Audit und keine Benchmarks.
+HTTPS Plus bleibt eine **experimentelle, nicht unabhängig sicherheitsgeprüfte Referenzimplementierung**. GitHub Actions hat frühere Revisionen unter Linux x86-64, ARM64 und Windows gebaut und geprüft. Die Paketversionen sind in `Cargo.lock` festgeschrieben. Die aktuellen Prüfergebnisse, Grenzen und noch offenen Freigabekriterien stehen in [VALIDATION.md](VALIDATION.md).
 
 Geplanter Ausbau (nicht implementiert): ausführlichere Parser-/Fuzztests, überprüfte Paketierung für mehrere Plattformen, SBOM, signierte Builds, Hot-Reload, CA-/Revocation-Strategie, Metriken und belastungsgeprüfte Ressourcensteuerung. HTTP/2 und HTTP/3 erst nach separater Spezifikation und Tests. Keine Eigenentwicklung von Verschlüsselungsalgorithmen.
 

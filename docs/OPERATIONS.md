@@ -4,8 +4,8 @@
 
 Do not expose this experimental preview to real traffic until a competent security review, the release gate, integration/load testing and a rollback plan have passed. Existing mature HTTPS gateways are appropriate production defaults. Start in an isolated lab.
 
-1. Install stable Rust, native build tools, OpenSSL and curl. Windows users can build the Rust binary natively, but the bash PKI/smoke scripts are written for Linux/macOS or WSL; no Windows CI is supplied.
-2. Generate and commit the reviewed Cargo.lock; run formatting, CI, dependency audit and release build with --locked.
+1. Install stable Rust, native build tools, OpenSSL and curl. Windows users can build the Rust binary natively, but the bash PKI/smoke scripts are written for Linux/macOS or WSL; Windows CI covers Rust tests and the build, not live gateway smoke tests.
+2. Use the committed Cargo.lock; review dependency changes and run formatting, CI, dependency audit and the release build with --locked.
 3. Set a real fully qualified authority such as api.example.org (ASCII/punycode). Use :port only when clients actually send that Host form.
 4. Obtain a server certificate from an appropriate trusted CA or organizational PKI; provide leaf and intermediate chain in PEM order and an unencrypted PEM private key protected by OS permissions. Do not copy the development CA.
 5. If using mutual mode, use a dedicated client CA with narrowly scoped issuance and short-lived client certificates. Keep signing keys elsewhere.

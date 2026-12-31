@@ -21,7 +21,7 @@ Timing includes the client, connection setup and response processing on a shared
 
 ### Release evidence still needed
 
-- The dependency scan covered 99 resolved crates and flagged unmaintained `rustls-pemfile` ([RUSTSEC-2025-0134](https://rustsec.org/advisories/RUSTSEC-2025-0134)). Migrate certificate and key loading to a maintained parser and rerun the certificate tests. A passing audit step can include maintenance warnings.
+- The dependency scan covered 99 resolved crates and flagged unmaintained `rustls-pemfile` ([RUSTSEC-2025-0134](https://rustsec.org/advisories/RUSTSEC-2025-0134)). Certificate and key loading now use `rustls-pki-types`; the old crate is removed from the committed lockfile. Re-run the certificate and dependency checks against the new revision before closing this finding. A passing audit step can include maintenance warnings.
 
 - Resolve the two rustls ring provider deprecation warnings and review provider compatibility before changing TLS behavior.
 - For a sustained staging run, record the exact revision, dependency lock, platform, backend, test duration, latency distribution, error counts, memory and open descriptors over time. Compare the same workload against an agreed HTTPS baseline and verify recovery after load stops.
@@ -38,6 +38,8 @@ Timing includes the client, connection setup and response processing on a shared
 | T03 | wrong CA or server name | fail validation | smoke |
 | T04 | mutual client certificate from expected CA | HTTP 200 | smoke |
 | T05 | no or wrong client certificate | fail | smoke |
+| T06 | valid certificate bundle | accepted | smoke |
+| T07 | empty, malformed, missing or mismatched PEM credentials; empty mutual CA | reject configuration | smoke |
 | H01 | policy/health | 200 and security headers | smoke |
 | H02 | foreign Host | 421 | smoke |
 | H03 | TRACE or unsupported local method | 405 | smoke |
@@ -54,7 +56,7 @@ Timing includes the client, connection setup and response processing on a shared
 ### Before release (blocking)
 
 - Run cargo fmt --all and commit formatted code; turn CI format check into blocking (remove continue-on-error).
-- Generate, inspect and commit Cargo.lock. Change dependency resolution step to require the checked-in lock. Pin CI actions to reviewed full SHAs and document their updates.
+- Keep the committed Cargo.lock reviewed and require it for builds and tests. Pin CI actions to reviewed full SHAs and document their updates.
 - Run unit tests, smoke tests, clippy (target: no warnings), cargo audit and release build on GitHub; retain test logs. Run on each supported OS and document verified versions.
 - Independently audit the Rust/TLS/HTTP configuration and dependency chain, including ALPN, session tickets/early data, certificate path handling, malformed framing, proxy header rules, cancellation behavior and trust boundaries.
 - Negative testing for timeout, overload, duplicate headers, HTTP/1.0, request trailers, upstream failures, TLS expiry/near expiry, session tickets and graceful shutdown. Fuzz untrusted HTTP inputs in an isolated lab against reference parsers and a representative backend.
