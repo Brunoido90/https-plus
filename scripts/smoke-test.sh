@@ -47,6 +47,38 @@ config public "$public_port"
 config mutual "$mutual_port"
 "$bin" check --config "$work/public.toml" >/dev/null
 "$bin" check --config "$work/mutual.toml" >/dev/null
+# PEM regression checks: the maintained parser must preserve certificate bundles
+# and reject missing, empty, malformed, or mismatched credentials.
+cat "$work/pki/server.pem" "$work/pki/server-ca.pem" > "$work/pki/server-chain.pem"
+sed 's@pki/server.pem@pki/server-chain.pem@' "$work/public.toml" > "$work/chain.toml"
+"$bin" check --config "$work/chain.toml" >/dev/null
+echo "PASS certificate bundle accepted"
+: > "$work/pki/empty.pem"
+printf '%s\n' '-----BEGIN CERTIFICATE-----' '!!!' '-----END CERTIFICATE-----' > "$work/pki/malformed.pem"
+printf '%s\n' '-----BEGIN PRIVATE KEY-----' '!!!' '-----END PRIVATE KEY-----' > "$work/pki/malformed-key.pem"
+cat "$work/pki/server.pem" "$work/pki/malformed.pem" > "$work/pki/malformed-chain.pem"
+reject_pem() {
+  local name="$1" field="$2" replacement="$3"
+  sed "s@pki/$field@pki/$replacement@" "$work/public.toml" > "$work/bad-pem.toml"
+  if "$bin" check --config "$work/bad-pem.toml" >"$work/bad-pem.log" 2>&1; then
+    echo "FAIL: $name unexpectedly accepted" >&2; exit 1
+  fi
+  echo "PASS $name rejected"
+}
+reject_pem "missing certificate" server.pem missing.pem
+reject_pem "empty certificate" server.pem empty.pem
+reject_pem "malformed certificate" server.pem malformed.pem
+reject_pem "malformed trailing certificate" server.pem malformed-chain.pem
+reject_pem "missing key" server.key missing.key
+reject_pem "empty key" server.key empty.pem
+reject_pem "certificate instead of key" server.key server.pem
+reject_pem "malformed key" server.key malformed-key.pem
+reject_pem "mismatched key" server.key client.key
+sed 's@pki/client-ca.pem@pki/empty.pem@' "$work/mutual.toml" > "$work/bad-ca.toml"
+if "$bin" check --config "$work/bad-ca.toml" >/dev/null 2>&1; then
+  echo "FAIL: empty mutual client CA accepted" >&2; exit 1
+fi
+echo "PASS empty mutual client CA rejected"
 cp "$work/public.toml" "$work/bad.toml"
 echo 'client_ca = "pki/client-ca.pem"' >> "$work/bad.toml"
 if "$bin" check --config "$work/bad.toml" >/dev/null 2>&1; then
