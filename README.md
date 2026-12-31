@@ -12,7 +12,7 @@ HTTPS Plus keeps the existing `https://` scheme and standard TLS/HTTP wire forma
 
 ## Architecture
 
-![HTTPS Plus forwards a request with a matching Host to the optional loopback backend and blocks a mismatched Host](https://github.com/Brunoido90/https-plus/raw/0e4603c8560dc44cfb8e20eb37e62692d209b75d/docs/https-plus-flow.svg)
+![After the TLS 1.3 handshake, HTTPS Plus forwards a request with a matching Host to the optional loopback backend and blocks a mismatched Host](https://github.com/Brunoido90/https-plus/raw/442b9e9a0548e322cb9b21f20b01fa7fb42048a2/docs/https-plus-flow.svg)
 
 ### What is stricter?
 
