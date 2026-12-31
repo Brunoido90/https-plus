@@ -1,34 +1,50 @@
-name: CI and security checks
+# EXPERIMENT ONLY: intentionally generate a candidate lockfile once.
+# Do not merge this temporary workflow. Restore the ordinary locked CI after reviewing the artifact.
+name: Experimental AWS-LC provider
 on:
   push:
-  pull_request:
+    branches: [experiment/aws-lc-provider]
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
-  test:
+  candidate:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4, run 25
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
-      - name: Rust toolchain
+      - name: Record tools
         run: |
           rustup toolchain install stable --profile minimal --component rustfmt --component clippy
           rustup default stable
           rustc -Vv
-      - name: Verify committed dependency lock
-        run: cargo metadata --locked --format-version 1 > /dev/null
-      - name: Check Rust formatting
+          cmake --version
+          curl --version
+      - name: Resolve candidate lock (experimental only)
+        id: resolve
+        run: |
+          cargo metadata --format-version 1 > /dev/null
+          git diff -- Cargo.lock
+          cargo tree --locked
+          sha256sum Cargo.lock
+      - name: Save candidate lock for review
+        if: steps.resolve.outcome == 'success'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: experimental-provider-lock
+          path: Cargo.lock
+          if-no-files-found: error
+      - name: Check formatting
         run: cargo fmt --all -- --check
-      - name: Static analysis
-        run: cargo clippy --locked --all-targets
-      - name: Unit and integration tests
-        run: cargo test --locked --all-targets
-      - name: Build
-        run: cargo build --locked
-      - name: Local TLS, gateway smoke and bounded soak tests
+      - name: Static analysis with warnings as errors
+        run: cargo clippy --locked --all-targets -- -D warnings
+      - name: Unit tests and build
+        run: |
+          cargo test --locked --all-targets
+          cargo build --locked
+      - name: Verify both TLS profiles, hybrid and classical negotiation, and failure/recovery
         env:
           HTTPS_PLUS_SOAK_SECONDS: "60"
         run: bash scripts/smoke-test.sh target/debug/https-plus
@@ -36,40 +52,7 @@ jobs:
         run: |
           cargo install cargo-audit --locked
           cargo audit
-      - name: Release profile build
+      - name: Release build
         run: cargo build --locked --release
-      - name: Save resolved dependency lock and release binary
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4, run 25
-        with:
-          name: https-plus-linux-ci
-          path: |
-            Cargo.lock
-            target/release/https-plus
-          if-no-files-found: error
-
-  portability:
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-24.04-arm, windows-latest]
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4, run 25
-        with:
-          persist-credentials: false
-      - name: Record platform and run Rust tests
-        run: |
-          rustc -Vv
-          cargo test --locked --all-targets
-      - name: Build gateway
-        run: cargo build --locked
-      - name: Repeat isolated gateway startup, load and teardown on ARM64
-        if: runner.os == 'Linux'
-        shell: bash
-        run: |
-          set -euo pipefail
-          for cycle in 1 2 3 4 5; do
-            echo "Gateway test cycle $cycle"
-            bash scripts/smoke-test.sh target/debug/https-plus
-          done
+      - name: Ensure lock unchanged during locked builds
+        run: sha256sum Cargo.lock

@@ -27,7 +27,7 @@ fn roots(path: &Path) -> Result<RootCertStore> {
 }
 
 pub fn server(cfg: &Config) -> Result<Arc<ServerConfig>> {
-    let provider = Arc::new(rustls::crypto::ring::default_provider());
+    let provider = Arc::new(rustls::crypto::aws_lc_rs::default_provider());
     let builder = ServerConfig::builder_with_provider(provider.clone())
         .with_protocol_versions(&[&rustls::version::TLS13])?;
     let builder = match cfg.profile {
@@ -52,10 +52,10 @@ pub fn server(cfg: &Config) -> Result<Arc<ServerConfig>> {
 }
 
 pub fn client(ca: &Path, identity: Option<(&Path, &Path)>) -> Result<Arc<ClientConfig>> {
-    let builder =
-        ClientConfig::builder_with_provider(Arc::new(rustls::crypto::ring::default_provider()))
-            .with_protocol_versions(&[&rustls::version::TLS13])?
-            .with_root_certificates(roots(ca)?);
+    let provider = Arc::new(rustls::crypto::aws_lc_rs::default_provider());
+    let builder = ClientConfig::builder_with_provider(provider)
+        .with_protocol_versions(&[&rustls::version::TLS13])?
+        .with_root_certificates(roots(ca)?);
     let mut tls = match identity {
         Some((cert, private_key)) => {
             builder.with_client_auth_cert(certs(cert)?, key(private_key)?)?

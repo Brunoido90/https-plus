@@ -61,6 +61,15 @@ async fn probe(
             .context("no cipher suite")?
             .suite()
     );
+    let group = format!(
+        "{:?}",
+        stream
+            .get_ref()
+            .1
+            .negotiated_key_exchange_group()
+            .context("no negotiated key exchange group")?
+            .name()
+    );
     let (mut sender, connection) = http1::handshake(TokioIo::new(stream)).await?;
     let driver = tokio::spawn(async move {
         let _ = connection.await;
@@ -121,7 +130,8 @@ async fn probe(
     Ok(serde_json::json!({
         "observed": {
             "certificate_verified": true, "tls": "TLS 1.3", "alpn": "http/1.1",
-            "cipher_suite": cipher, "http_status": 200, "hsts": hsts,
+            "cipher_suite": cipher, "key_exchange_group": group,
+            "http_status": 200, "hsts": hsts,
             "nosniff": true, "referrer_policy": "no-referrer"
         },
         "server_reported_not_independently_verified": reported,
