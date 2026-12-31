@@ -1,25 +1,21 @@
 use crate::config::{Config, Profile};
 use anyhow::{ensure, Context, Result};
-use rustls::{pki_types::{CertificateDer, PrivateKeyDer}, server::WebPkiClientVerifier,
-    ClientConfig, RootCertStore, ServerConfig};
-use std::{fs::File, io::BufReader, path::Path, sync::Arc};
-
-fn reader(path: &Path) -> Result<BufReader<File>> {
-    Ok(BufReader::new(File::open(path)
-        .with_context(|| format!("open PEM {}", path.display()))?))
-}
+use rustls::{server::WebPkiClientVerifier, ClientConfig, RootCertStore, ServerConfig};
+use rustls_pki_types::{pem::PemObject, CertificateDer, PrivateKeyDer};
+use std::{path::Path, sync::Arc};
 
 fn certs(path: &Path) -> Result<Vec<CertificateDer<'static>>> {
-    let values = rustls_pemfile::certs(&mut reader(path)?)
-        .collect::<std::io::Result<Vec<_>>>().context("read certificate PEM")?;
+    let values = CertificateDer::pem_file_iter(path)
+        .with_context(|| format!("open certificate PEM {}", path.display()))?
+        .collect::<std::result::Result<Vec<_>, _>>()
+        .with_context(|| format!("read certificate PEM {}", path.display()))?;
     ensure!(!values.is_empty(), "no certificates in {}", path.display());
     Ok(values)
 }
 
 fn key(path: &Path) -> Result<PrivateKeyDer<'static>> {
-    rustls_pemfile::private_key(&mut reader(path)?)
-        .context("read private key PEM")?
-        .context("no supported private key found")
+    PrivateKeyDer::from_pem_file(path)
+        .with_context(|| format!("read private key PEM {}", path.display()))
 }
 
 fn roots(path: &Path) -> Result<RootCertStore> {
