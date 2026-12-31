@@ -36,7 +36,6 @@ Extract or clone the repository and enter its root.
 
 ```bash
 bash scripts/dev-pki.sh
-cargo generate-lockfile
 cargo fmt --all
 cargo build --locked
 cargo run --locked -- check --config config/public.toml
@@ -102,7 +101,7 @@ cargo audit
 cargo build --locked --release
 ```
 
-The CI workflow repeats these checks on GitHub Actions. The delivered source preview has no generated Cargo.lock because the creation environment had no Rust toolchain. Generate and review it, then commit it with the formatted code before any public release. Do not treat the existence of CI as evidence that CI passed.
+The CI workflow repeats these checks on GitHub Actions using the committed `Cargo.lock`. Dependency changes must include a reviewed lockfile update. Do not treat the existence of CI as evidence that CI passed; see [recorded evidence and release gates](docs/VALIDATION.md).
 
 ## Config and CLI
 
@@ -121,4 +120,3 @@ HTTP/1.1 only; one request per connection; no HTTP/2, HTTP/3, QUIC, WebSockets, 
 ## Release and participation
 
 Read [CONTRIBUTING.md](CONTRIBUTING.md), [SECURITY.md](SECURITY.md), and [the release gate](docs/VALIDATION.md). This preview proposes Apache-2.0 as the project license; confirm ownership and license before publishing.
-
