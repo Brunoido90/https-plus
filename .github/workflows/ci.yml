@@ -16,10 +16,8 @@ jobs:
           rustup toolchain install stable --profile minimal --component rustfmt --component clippy
           rustup default stable
           rustc -Vv
-      - name: Resolve dependencies
-        # v0.1.0 bootstrap: commit Cargo.lock after first verified build.
-        run: |
-          if [ ! -f Cargo.lock ]; then cargo generate-lockfile; fi
+      - name: Verify committed dependency lock
+        run: cargo metadata --locked --format-version 1 > /dev/null
       - name: Format report
         run: cargo fmt --all -- --check
         # Source delivery environment has no rustfmt. Make formatting visible, not a false release gate.
@@ -61,7 +59,7 @@ jobs:
       - name: Record platform and run Rust tests
         run: |
           rustc -Vv
-          cargo test --all-targets
+          cargo test --locked --all-targets
       - name: Build gateway
         run: cargo build --locked
       - name: Repeat isolated gateway startup, load and teardown on ARM64
